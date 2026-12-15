@@ -19,7 +19,7 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - db_development_data:/var/lib/postgresql/data
+      - db_development_data:/var/lib/postgresql
 
   db-testing:
     <<: *postgres
@@ -30,7 +30,7 @@ services:
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
-      - db_testing_data:/var/lib/postgresql/data
+      - db_testing_data:/var/lib/postgresql
 
 volumes:
   db_development_data:

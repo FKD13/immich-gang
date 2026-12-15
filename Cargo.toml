@@ -4,6 +4,15 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+anyhow = "1.0.105"
+askama = "0.16.1"
+askama_web = { version = "0.16.0", features = ["axum-0.8"] }
 axum = "0.8.9"
 cornucopia = { path = "cornucopia", package = "cornucopia" }
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
+tokio-postgres = { version = "0.7.19", features = [
+    "with-serde_json-1",
+    "with-time-0_3",
+    "with-uuid-1",
+    "with-eui48-1",
+] }
