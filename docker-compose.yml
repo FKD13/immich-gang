@@ -1,0 +1,37 @@
+x-postgres-base: &postgres
+  image: postgres:19-alpine
+  restart: unless-stopped
+  environment: &postgres-env
+    POSTGRES_DB: immich-gang
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+    interval: 5s
+    timeout: 5s
+    retries: 5
+
+services:
+  db-development:
+    <<: *postgres
+    environment:
+      <<: *postgres-env
+      POSTGRES_USER: ${GANG_DB_DEVELOPMENT_USERNAME}
+      POSTGRES_PASSWORD: ${GANG_DB_DEVELOPMENT_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db_development_data:/var/lib/postgresql/data
+
+  db-testing:
+    <<: *postgres
+    environment:
+      <<: *postgres-env
+      POSTGRES_USER: ${GANG_DB_TESTING_USERNAME}
+      POSTGRES_PASSWORD: ${GANG_DB_TESTING_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db_testing_data:/var/lib/postgresql/data
+
+volumes:
+  db_development_data:
+  db_testing_data:
