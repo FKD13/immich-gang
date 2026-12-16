@@ -5,6 +5,7 @@ use axum::{
     response::{Html, Redirect},
     routing::get,
 };
+use cornucopia::queries;
 use cornucopia::queries::neighbors::Neighbor;
 
 use crate::{AppState, dtos::neighbors::CreatePayload};
@@ -20,7 +21,7 @@ struct Index<'a> {
 }
 
 async fn index(state: State<AppState>) -> Html<String> {
-    let neighbors = cornucopia::queries::neighbors::get_all()
+    let neighbors = queries::neighbors::get_all()
         .bind(state.client.as_ref())
         .all()
         .await
@@ -36,7 +37,7 @@ async fn index(state: State<AppState>) -> Html<String> {
 }
 
 async fn create(state: State<AppState>, Form(json): Form<CreatePayload>) -> Redirect {
-    cornucopia::queries::neighbors::insert()
+    queries::neighbors::insert()
         .bind(state.client.as_ref(), &json.url, &json.alias)
         .one()
         .await
