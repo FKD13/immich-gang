@@ -16,6 +16,7 @@ version = "^0.3.32"
 
 [dependencies.postgres]
 version = "^0.19.13"
+features = ["with-uuid-1"]
 optional = true
 
 [dependencies.postgres-protocol]
@@ -27,7 +28,11 @@ features = ["derive"]
 
 [dependencies.tokio-postgres]
 version = "^0.7.17"
+features = ["with-uuid-1"]
 default-features = false
+
+[dependencies.uuid]
+version = "^1.23.1"
 
 [features]
 deadpool = ["dep:deadpool-postgres", "tokio-postgres/default"]
