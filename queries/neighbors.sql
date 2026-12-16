@@ -1,8 +1,10 @@
---! insert
-INSERT INTO neighbors(url, alias) VALUES(:url, :alias);
+--: Neighbor(alias?)
 
---! get_all
+--! insert (alias?) : Neighbor
+INSERT INTO neighbors(url, alias) VALUES(:url, :alias) RETURNING *;
+
+--! get_all : Neighbor
 SELECT * FROM neighbors;
 
---! find
+--! find : Neighbor
 SELECT * FROM neighbors WHERE id = :id;

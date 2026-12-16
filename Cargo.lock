@@ -263,6 +263,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "creonf"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "447b8254f5bba0c345101044f814d7a4b37ff6f1c40a862877e25c63c3998813"
+
+[[package]]
 name = "crypto-common"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -590,7 +596,9 @@ dependencies = [
  "askama_web",
  "axum",
  "cornucopia",
+ "creonf",
  "refinery",
+ "serde",
  "tokio",
  "tokio-postgres",
 ]

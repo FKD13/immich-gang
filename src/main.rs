@@ -4,6 +4,9 @@ use immich_gang::{db_connect, run_server};
 async fn main() -> anyhow::Result<()> {
     println!("Hello, world!");
 
+    let host = creonf::optional("GANG_HOST")?.unwrap_or("127.0.0.1".into());
+    let port = creonf::optional_parse("GANG_PORT")?.unwrap_or(8080);
+
     let client = db_connect(
         "immich-gang",
         "immich-gang",
@@ -13,7 +16,7 @@ async fn main() -> anyhow::Result<()> {
     )
     .await?;
 
-    run_server(client, Some("127.0.0.1"), Some(8080)).await?;
+    run_server(client, Some(&host), Some(port)).await?;
 
     Ok(())
 }

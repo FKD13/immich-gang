@@ -1,1 +1,6 @@
-{% for n in neighbors %} {{ n.id }} {% endfor %}
+{% extends "_base.html" %} {% block title %}Neighbors{% endblock %} {% block
+content %} {% for n in neighbors %}
+<div role="alert" class="alert">
+    <span>{{ n.id }} - {{ n.url }}</span>
+</div>
+{% endfor %} {% endblock %}

@@ -6,6 +6,7 @@ use cornucopia::queries::test;
 use refinery::Report;
 use tokio_postgres::{Client, Config, NoTls};
 
+mod dtos;
 mod handlers;
 
 #[derive(Template)]

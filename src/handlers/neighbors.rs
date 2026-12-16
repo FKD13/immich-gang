@@ -1,17 +1,22 @@
 use askama::Template;
-use axum::{Router, extract::State, response::Html, routing::get};
-use cornucopia::queries::neighbors::GetAll;
+use axum::{
+    Form, Router,
+    extract::State,
+    response::{Html, Redirect},
+    routing::get,
+};
+use cornucopia::queries::neighbors::Neighbor;
 
-use crate::AppState;
+use crate::{AppState, dtos::neighbors::CreatePayload};
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/", get(index))
+    Router::new().route("/", get(index).post(create))
 }
 
 #[derive(Template)]
 #[template(path = "neighbors/index.html")]
 struct Index<'a> {
-    neighbors: &'a Vec<GetAll>,
+    neighbors: &'a Vec<Neighbor>,
 }
 
 async fn index(state: State<AppState>) -> Html<String> {
@@ -28,4 +33,14 @@ async fn index(state: State<AppState>) -> Html<String> {
         .render()
         .unwrap(),
     )
+}
+
+async fn create(state: State<AppState>, Form(json): Form<CreatePayload>) -> Redirect {
+    cornucopia::queries::neighbors::insert()
+        .bind(state.client.as_ref(), &json.url, &json.alias)
+        .one()
+        .await
+        .unwrap();
+
+    Redirect::temporary("/neighbors/")
 }
