@@ -24,9 +24,6 @@ pub async fn run_server(
     host: Option<&str>,
     port: Option<u16>,
 ) -> anyhow::Result<()> {
-    //let tests = test::select_test().bind(&client).all().await?;
-    //dbg!(&tests);
-
     let state = AppState {
         client: Arc::new(client),
     };
