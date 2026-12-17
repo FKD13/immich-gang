@@ -1,8 +1,7 @@
 use std::sync::Arc;
 
 use askama::Template;
-use axum::{Router, response::Html, routing::get};
-use cornucopia::queries::test;
+use axum::Router;
 use refinery::Report;
 use tokio_postgres::{Client, Config, NoTls};
 
@@ -25,8 +24,8 @@ pub async fn run_server(
     host: Option<&str>,
     port: Option<u16>,
 ) -> anyhow::Result<()> {
-    let tests = test::select_test().bind(&client).all().await?;
-    dbg!(&tests);
+    //let tests = test::select_test().bind(&client).all().await?;
+    //dbg!(&tests);
 
     let state = AppState {
         client: Arc::new(client),
@@ -34,10 +33,6 @@ pub async fn run_server(
 
     let app = Router::new()
         .nest("/neighbors/", handlers::neighbors::routes())
-        .route(
-            "/",
-            get(|| async move { Html(TestTemplate { name: &tests[0] }.render().unwrap()) }),
-        )
         .with_state(state);
 
     let listener =
