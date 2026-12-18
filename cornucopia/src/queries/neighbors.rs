@@ -180,11 +180,11 @@ impl GetAllStmt {
         }
     }
 }
-pub struct FindStmt(&'static str, Option<tokio_postgres::Statement>);
-pub fn find() -> FindStmt {
-    FindStmt("SELECT * FROM neighbors WHERE id = $1", None)
+pub struct GetByIdStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn get_by_id() -> GetByIdStmt {
+    GetByIdStmt("SELECT * FROM neighbors WHERE id = $1", None)
 }
-impl FindStmt {
+impl GetByIdStmt {
     pub async fn prepare<'a, C: GenericClient>(
         mut self,
         client: &'a C,

@@ -6,5 +6,5 @@ INSERT INTO neighbors(url, alias) VALUES(:url, :alias) RETURNING *;
 --! get_all : Neighbor
 SELECT * FROM neighbors;
 
---! find : Neighbor
+--! get_by_id : Neighbor
 SELECT * FROM neighbors WHERE id = :id;
