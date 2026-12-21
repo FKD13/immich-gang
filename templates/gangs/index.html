@@ -1,0 +1,7 @@
+{% extends "_base.html" %} {% block title %}Neighbors{% endblock %} {% block
+content %}
+{% for g in gangs %}
+<div role="alert" class="alert">
+    <span>{{ g.id }} - {% if let Some(uuid) = g.album_id %}{{ uuid }}{% endif %}</span>
+</div>
+{% endfor %} {% endblock %}

@@ -3,7 +3,7 @@ use axum::{
     Form, Router,
     extract::State,
     response::{Html, Redirect},
-    routing::get,
+    routing::{get, post},
 };
 use cornucopia::queries;
 use cornucopia::queries::neighbors::Neighbor;
@@ -11,7 +11,9 @@ use cornucopia::queries::neighbors::Neighbor;
 use crate::{AppState, dtos::neighbors::CreatePayload};
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/", get(index).post(create))
+    Router::new()
+        .route("/", get(index))
+        .route("/new", post(create))
 }
 
 #[derive(Template)]

@@ -1,11 +1,6 @@
 // This file was generated with `cornucopia`. Do not modify.
 
 #[derive(Clone, Copy, Debug)]
-pub struct InsertParams {
-    pub album_id: uuid::Uuid,
-    pub default_share: Option<bool>,
-}
-#[derive(Clone, Copy, Debug)]
 pub struct WhereParams {
     pub id: Option<uuid::Uuid>,
     pub album_id: Option<uuid::Uuid>,
@@ -14,7 +9,7 @@ pub struct WhereParams {
 #[derive(Debug, Clone, PartialEq, Copy)]
 pub struct Gang {
     pub id: uuid::Uuid,
-    pub album_id: uuid::Uuid,
+    pub album_id: Option<uuid::Uuid>,
     pub default_share: bool,
 }
 use crate::client::async_::GenericClient;
@@ -101,7 +96,7 @@ where
 pub struct InsertStmt(&'static str, Option<tokio_postgres::Statement>);
 pub fn insert() -> InsertStmt {
     InsertStmt(
-        "INSERT INTO gangs(album_id, default_share) VALUES($1, $2) RETURNING *",
+        "INSERT INTO gangs(album_id, default_share) VALUES($1, DEFAULT) RETURNING *",
         None,
     )
 }
@@ -116,16 +111,12 @@ impl InsertStmt {
     pub fn bind<'c, 'a, 's, C: GenericClient>(
         &'s self,
         client: &'c C,
-        album_id: &'a uuid::Uuid,
-        default_share: &'a Option<bool>,
-    ) -> GangQuery<'c, 'a, 's, C, Gang, 2> {
+        album_id: &'a Option<uuid::Uuid>,
+    ) -> GangQuery<'c, 'a, 's, C, Gang, 1> {
         GangQuery {
             client,
-            params: [album_id, default_share],
-            typed_params: Some([
-                (album_id, postgres_types::Type::UUID),
-                (default_share, postgres_types::Type::BOOL),
-            ]),
+            params: [album_id],
+            typed_params: Some([(album_id, postgres_types::Type::UUID)]),
             query: self.0,
             cached: self.1.as_ref(),
             extractor: |row: &tokio_postgres::Row| -> Result<Gang, tokio_postgres::Error> {
@@ -137,18 +128,6 @@ impl InsertStmt {
             },
             mapper: |it| Gang::from(it),
         }
-    }
-}
-impl<'c, 'a, 's, C: GenericClient>
-    crate::client::async_::Params<'c, 'a, 's, InsertParams, GangQuery<'c, 'a, 's, C, Gang, 2>, C>
-    for InsertStmt
-{
-    fn params(
-        &'s self,
-        client: &'c C,
-        params: &'a InsertParams,
-    ) -> GangQuery<'c, 'a, 's, C, Gang, 2> {
-        self.bind(client, &params.album_id, &params.default_share)
     }
 }
 pub struct GetAllStmt(&'static str, Option<tokio_postgres::Statement>);

@@ -1,7 +1,7 @@
---: Gang()
+--: Gang(album_id?)
 
---! insert (default_share?) : Gang
-INSERT INTO gangs(album_id, default_share) VALUES(:album_id, :default_share) RETURNING *;
+--! insert (album_id?) : Gang
+INSERT INTO gangs(album_id, default_share) VALUES(:album_id, DEFAULT) RETURNING *;
 
 --! get_all : Gang
 SELECT * FROM gangs;

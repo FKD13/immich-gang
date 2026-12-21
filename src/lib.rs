@@ -29,6 +29,7 @@ pub async fn run_server(
     };
 
     let app = Router::new()
+        .nest("/gangs/", handlers::gangs::routes())
         .nest("/neighbors/", handlers::neighbors::routes())
         .with_state(state);
 
