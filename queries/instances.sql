@@ -9,5 +9,8 @@ SELECT * FROM instances;
 --! get_by_id : Instance
 SELECT * FROM instances WHERE id = :id;
 
---! where(url?, api_key?) : Instance
-SELECT * FROM instances WHERE (url = :url OR :url IS NULL) and (api_key = :api_key OR :api_key IS NULL);
+--! where(id?, url?, api_key?) : Instance
+SELECT * FROM instances WHERE
+    (id = :id OR :id IS NULL) and
+    (url = :url OR :url IS NULL) and
+    (api_key = :api_key OR :api_key IS NULL);

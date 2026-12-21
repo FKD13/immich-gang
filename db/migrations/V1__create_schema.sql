@@ -27,7 +27,7 @@ CREATE TABLE assets(
 
 CREATE TABLE neighbors(
     id UUID PRIMARY KEY DEFAULT uuidv7(),
-    url TEXT NOT NULL,
+    url TEXT UNIQUE NOT NULL,
     alias TEXT
 );
 

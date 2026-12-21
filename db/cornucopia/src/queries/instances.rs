@@ -7,6 +7,7 @@ pub struct InsertParams<T1: crate::StringSql, T2: crate::StringSql> {
 }
 #[derive(Debug)]
 pub struct WhereParams<T1: crate::StringSql, T2: crate::StringSql> {
+    pub id: Option<uuid::Uuid>,
     pub url: Option<T1>,
     pub api_key: Option<T2>,
 }
@@ -243,7 +244,7 @@ impl GetByIdStmt {
 pub struct RWhereStmt(&'static str, Option<tokio_postgres::Statement>);
 pub fn r#where() -> RWhereStmt {
     RWhereStmt(
-        "SELECT * FROM instances WHERE (url = $1 OR $1 IS NULL) and (api_key = $2 OR $2 IS NULL)",
+        "SELECT * FROM instances WHERE (id = $1 OR $1 IS NULL) and (url = $2 OR $2 IS NULL) and (api_key = $3 OR $3 IS NULL)",
         None,
     )
 }
@@ -258,13 +259,15 @@ impl RWhereStmt {
     pub fn bind<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>(
         &'s self,
         client: &'c C,
+        id: &'a Option<uuid::Uuid>,
         url: &'a Option<T1>,
         api_key: &'a Option<T2>,
-    ) -> InstanceQuery<'c, 'a, 's, C, Instance, 2> {
+    ) -> InstanceQuery<'c, 'a, 's, C, Instance, 3> {
         InstanceQuery {
             client,
-            params: [url, api_key],
+            params: [id, url, api_key],
             typed_params: Some([
+                (id, postgres_types::Type::UUID),
                 (url, postgres_types::Type::TEXT),
                 (api_key, postgres_types::Type::TEXT),
             ]),
@@ -288,7 +291,7 @@ impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>
         'a,
         's,
         WhereParams<T1, T2>,
-        InstanceQuery<'c, 'a, 's, C, Instance, 2>,
+        InstanceQuery<'c, 'a, 's, C, Instance, 3>,
         C,
     > for RWhereStmt
 {
@@ -296,7 +299,7 @@ impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>
         &'s self,
         client: &'c C,
         params: &'a WhereParams<T1, T2>,
-    ) -> InstanceQuery<'c, 'a, 's, C, Instance, 2> {
-        self.bind(client, &params.url, &params.api_key)
+    ) -> InstanceQuery<'c, 'a, 's, C, Instance, 3> {
+        self.bind(client, &params.id, &params.url, &params.api_key)
     }
 }

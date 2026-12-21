@@ -5,6 +5,12 @@ pub struct InsertParams<T1: crate::StringSql, T2: crate::StringSql> {
     pub url: T1,
     pub alias: Option<T2>,
 }
+#[derive(Debug)]
+pub struct WhereParams<T1: crate::StringSql, T2: crate::StringSql> {
+    pub id: Option<uuid::Uuid>,
+    pub url: Option<T1>,
+    pub alias: Option<T2>,
+}
 #[derive(Debug, Clone, PartialEq)]
 pub struct Neighbor {
     pub id: uuid::Uuid,
@@ -233,5 +239,67 @@ impl GetByIdStmt {
                 },
             mapper: |it| Neighbor::from(it),
         }
+    }
+}
+pub struct RWhereStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn r#where() -> RWhereStmt {
+    RWhereStmt(
+        "SELECT * FROM neighbors WHERE (id = $1 OR $1 IS NULL) and (url = $2 OR $2 IS NULL) and (alias = $3 OR $3 IS NULL)",
+        None,
+    )
+}
+impl RWhereStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>(
+        &'s self,
+        client: &'c C,
+        id: &'a Option<uuid::Uuid>,
+        url: &'a Option<T1>,
+        alias: &'a Option<T2>,
+    ) -> NeighborQuery<'c, 'a, 's, C, Neighbor, 3> {
+        NeighborQuery {
+            client,
+            params: [id, url, alias],
+            typed_params: Some([
+                (id, postgres_types::Type::UUID),
+                (url, postgres_types::Type::TEXT),
+                (alias, postgres_types::Type::TEXT),
+            ]),
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor:
+                |row: &tokio_postgres::Row| -> Result<NeighborBorrowed, tokio_postgres::Error> {
+                    Ok(NeighborBorrowed {
+                        id: row.try_get(0)?,
+                        url: row.try_get(1)?,
+                        alias: row.try_get(2)?,
+                    })
+                },
+            mapper: |it| Neighbor::from(it),
+        }
+    }
+}
+impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>
+    crate::client::async_::Params<
+        'c,
+        'a,
+        's,
+        WhereParams<T1, T2>,
+        NeighborQuery<'c, 'a, 's, C, Neighbor, 3>,
+        C,
+    > for RWhereStmt
+{
+    fn params(
+        &'s self,
+        client: &'c C,
+        params: &'a WhereParams<T1, T2>,
+    ) -> NeighborQuery<'c, 'a, 's, C, Neighbor, 3> {
+        self.bind(client, &params.id, &params.url, &params.alias)
     }
 }

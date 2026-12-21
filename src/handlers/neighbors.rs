@@ -43,5 +43,5 @@ async fn create(state: State<AppState>, Form(json): Form<CreatePayload>) -> Redi
         .await
         .unwrap();
 
-    Redirect::temporary("/neighbors/")
+    Redirect::to("/neighbors/")
 }

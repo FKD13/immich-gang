@@ -1,5 +1,15 @@
 {% extends "_base.html" %} {% block title %}Neighbors{% endblock %} {% block
-content %} {% for n in neighbors %}
+content %}
+<div>
+    <form method="POST" action="/neighbors/">
+        <fieldset class="fieldset">
+          <label class="label" for="url">Url</label>
+          <input type="text" id="url" name="url" class="input" placeholder="https://example.com" />
+        </fieldset>
+        <button class="btn" type="submit">Create</button>
+    </form>
+</div>
+{% for n in neighbors %}
 <div role="alert" class="alert">
     <span>{{ n.id }} - {{ n.url }}</span>
 </div>
