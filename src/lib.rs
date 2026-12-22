@@ -80,6 +80,47 @@ async fn background_job(state: &AppState) -> Result<()> {
             )
             .one()
             .await;
+
+        #[derive(Serialize, Deserialize, Debug)]
+        #[serde(rename_all = "camelCase")]
+        struct TimeBucketS {
+            pub time_bucket: String,
+            pub count: i64,
+        }
+
+        let buckets: Vec<TimeBucketS> = client
+            .get(format!("{}api/timeline/buckets", state.instance.url))
+            .query(&[
+                ("apiKey", &state.instance.api_key),
+                ("albumId", &album.id.into()),
+            ])
+            .send()
+            .await?
+            .json()
+            .await?;
+
+        println!("{:?}", buckets);
+
+        for bucket in buckets {
+            #[derive(Serialize, Deserialize, Debug)]
+            #[serde(rename_all = "camelCase")]
+            struct TimeBucket {
+                pub id: Vec<uuid::Uuid>,
+            }
+
+            let bucket: TimeBucket = client
+                .get(format!("{}api/timeline/bucket", state.instance.url))
+                .query(&[
+                    ("apiKey", &state.instance.api_key),
+                    ("timeBucket", &bucket.time_bucket),
+                ])
+                .send()
+                .await?
+                .json()
+                .await?;
+
+            println!("{:?}", bucket);
+        }
     }
 
     Ok(())
