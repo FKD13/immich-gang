@@ -69,7 +69,19 @@ async fn background_job(state: &AppState) -> Result<()> {
         .json()
         .await?;
 
-    println!("{:?}", albums);
+    for album in albums {
+        println!("{:?}", &album);
+        let _ = cornucopia::queries::albums::insert()
+            .bind(
+                state.client.as_ref(),
+                &state.instance.id,
+                &album.id,
+                &album.album_name,
+            )
+            .one()
+            .await;
+    }
+
     Ok(())
 }
 
@@ -88,6 +100,7 @@ pub async fn run_server(
     tokio::task::spawn(background(state.clone()));
 
     let app = Router::new()
+        .nest("/albums/", handlers::albums::routes())
         .nest("/gangs/", handlers::gangs::routes())
         .nest("/neighbors/", handlers::neighbors::routes())
         .with_state(state);

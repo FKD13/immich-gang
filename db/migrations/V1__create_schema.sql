@@ -7,7 +7,9 @@ CREATE TABLE instances(
 
 CREATE TABLE albums(
     id UUID PRIMARY KEY DEFAULT uuidv7(),
-    instance_id UUID REFERENCES instances(id) ON DELETE CASCADE
+    instance_id UUID REFERENCES instances(id) ON DELETE CASCADE NOT NULL,
+    immich_id UUID NOT NULL UNIQUE,
+    name text NOT NULL
 );
 
 CREATE TABLE shared_links(

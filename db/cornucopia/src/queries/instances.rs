@@ -172,11 +172,11 @@ impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>
         self.bind(client, &params.url, &params.api_key)
     }
 }
-pub struct GetAllStmt(&'static str, Option<tokio_postgres::Statement>);
-pub fn get_all() -> GetAllStmt {
-    GetAllStmt("SELECT * FROM instances", None)
+pub struct GetStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn get() -> GetStmt {
+    GetStmt("SELECT * FROM instances", None)
 }
-impl GetAllStmt {
+impl GetStmt {
     pub async fn prepare<'a, C: GenericClient>(
         mut self,
         client: &'a C,
