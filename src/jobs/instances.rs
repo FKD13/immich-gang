@@ -1,0 +1,102 @@
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
+use tokio::task::JoinSet;
+use uuid::Uuid;
+
+use crate::AppState;
+
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+struct ImmichAlbum {
+    pub id: Uuid,
+    pub album_name: String,
+}
+
+pub async fn sync_albums(state: AppState) -> Result<()> {
+    let client = reqwest::Client::new();
+
+    let albums: Vec<ImmichAlbum> = client
+        .get(format!("{}api/albums", state.instance.url))
+        .query(&[("apiKey", &state.instance.api_key)])
+        .send()
+        .await?
+        .json()
+        .await?;
+
+    let mut join_set = JoinSet::new();
+    for album in albums {
+        join_set.spawn(sync_album(state.clone(), album));
+    }
+    let res = join_set.join_all().await;
+    for r in res {
+        r?;
+    }
+    Ok(())
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+struct ImmichTimeBucketSmall {
+    pub time_bucket: String,
+    pub count: i64,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+struct ImmichTimeBucket {
+    pub id: Vec<Uuid>,
+}
+
+async fn sync_album(state: AppState, album: ImmichAlbum) -> Result<()> {
+    let opt_album = cornucopia::queries::albums::where_immich_id()
+        .bind(state.client.as_ref(), &album.id)
+        .opt()
+        .await?;
+
+    let album = match opt_album {
+        Some(album) => album,
+        None => {
+            cornucopia::queries::albums::insert()
+                .bind(
+                    state.client.as_ref(),
+                    &state.instance.id,
+                    &album.id,
+                    &album.album_name,
+                )
+                .one()
+                .await?
+        }
+    };
+
+    let client = reqwest::Client::new();
+
+    let buckets: Vec<ImmichTimeBucketSmall> = client
+        .get(format!("{}api/timeline/buckets", state.instance.url))
+        .query(&[
+            ("apiKey", &state.instance.api_key),
+            ("albumId", &album.immich_id.into()),
+        ])
+        .send()
+        .await?
+        .json()
+        .await?;
+
+    for bucket in buckets {
+        let bucket: ImmichTimeBucket = client
+            .get(format!("{}api/timeline/bucket", state.instance.url))
+            .query(&[
+                ("apiKey", &state.instance.api_key),
+                ("timeBucket", &bucket.time_bucket),
+            ])
+            .send()
+            .await?
+            .json()
+            .await?;
+
+        for id in bucket.id {
+            println!("{}", id);
+        }
+    }
+
+    Ok(())
+}

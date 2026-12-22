@@ -6,12 +6,13 @@ use axum::Router;
 use cornucopia::queries::instances::Instance;
 use refinery::Report;
 use serde::{Deserialize, Serialize};
-use tokio::time::sleep;
+use tokio::time::{self, sleep};
 use tokio_postgres::{Client, Config, NoTls};
 use uuid::Uuid;
 
 mod dtos;
 mod handlers;
+mod jobs;
 
 #[derive(Template)]
 #[template(path = "test.html")]
@@ -27,101 +28,18 @@ struct AppState {
 
 async fn background(state: AppState) {
     loop {
-        match background_job(&state).await {
+        let now = std::time::Instant::now();
+        match background_job(state.clone()).await {
             Ok(()) => println!("background job: ok"),
             Err(e) => println!("background job: error({:?})", e),
         };
+        println!("took: {}s", now.elapsed().as_secs_f64());
         sleep(Duration::from_mins(5)).await;
     }
 }
 
-async fn background_job(state: &AppState) -> Result<()> {
-    let client = reqwest::Client::new();
-
-    #[derive(Serialize, Deserialize, Debug)]
-    struct ServerAbout {
-        pub version: String,
-        pub licensed: bool,
-    }
-
-    let data: ServerAbout = client
-        .get(format!("{}api/server/about", state.instance.url))
-        .query(&[("apiKey", &state.instance.api_key)])
-        .send()
-        .await?
-        .json()
-        .await?;
-
-    println!("{:?}", data);
-
-    #[derive(Serialize, Deserialize, Debug)]
-    #[serde(rename_all = "camelCase")]
-    struct Album {
-        pub id: Uuid,
-        pub album_name: String,
-    }
-
-    let albums: Vec<Album> = client
-        .get(format!("{}api/albums", state.instance.url))
-        .query(&[("apiKey", &state.instance.api_key)])
-        .send()
-        .await?
-        .json()
-        .await?;
-
-    for album in albums {
-        println!("{:?}", &album);
-        let _ = cornucopia::queries::albums::insert()
-            .bind(
-                state.client.as_ref(),
-                &state.instance.id,
-                &album.id,
-                &album.album_name,
-            )
-            .one()
-            .await;
-
-        #[derive(Serialize, Deserialize, Debug)]
-        #[serde(rename_all = "camelCase")]
-        struct TimeBucketS {
-            pub time_bucket: String,
-            pub count: i64,
-        }
-
-        let buckets: Vec<TimeBucketS> = client
-            .get(format!("{}api/timeline/buckets", state.instance.url))
-            .query(&[
-                ("apiKey", &state.instance.api_key),
-                ("albumId", &album.id.into()),
-            ])
-            .send()
-            .await?
-            .json()
-            .await?;
-
-        println!("{:?}", buckets);
-
-        for bucket in buckets {
-            #[derive(Serialize, Deserialize, Debug)]
-            #[serde(rename_all = "camelCase")]
-            struct TimeBucket {
-                pub id: Vec<uuid::Uuid>,
-            }
-
-            let bucket: TimeBucket = client
-                .get(format!("{}api/timeline/bucket", state.instance.url))
-                .query(&[
-                    ("apiKey", &state.instance.api_key),
-                    ("timeBucket", &bucket.time_bucket),
-                ])
-                .send()
-                .await?
-                .json()
-                .await?;
-
-            println!("{:?}", bucket);
-        }
-    }
+async fn background_job(state: AppState) -> Result<()> {
+    jobs::instances::sync_albums(state).await?;
 
     Ok(())
 }

@@ -9,3 +9,6 @@ SELECT * FROM albums;
 
 --! where_id : Album
 SELECT * FROM albums WHERE id = :id;
+
+--! where_immich_id : Album
+SELECT * FROM albums WHERE immich_id = :immich_id;

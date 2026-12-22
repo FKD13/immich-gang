@@ -248,3 +248,38 @@ impl WhereIdStmt {
         }
     }
 }
+pub struct WhereImmichIdStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn where_immich_id() -> WhereImmichIdStmt {
+    WhereImmichIdStmt("SELECT * FROM albums WHERE immich_id = $1", None)
+}
+impl WhereImmichIdStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient>(
+        &'s self,
+        client: &'c C,
+        immich_id: &'a uuid::Uuid,
+    ) -> AlbumQuery<'c, 'a, 's, C, Album, 1> {
+        AlbumQuery {
+            client,
+            params: [immich_id],
+            typed_params: Some([(immich_id, postgres_types::Type::UUID)]),
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor: |row: &tokio_postgres::Row| -> Result<AlbumBorrowed, tokio_postgres::Error> {
+                Ok(AlbumBorrowed {
+                    id: row.try_get(0)?,
+                    instance_id: row.try_get(1)?,
+                    immich_id: row.try_get(2)?,
+                    name: row.try_get(3)?,
+                })
+            },
+            mapper: |it| Album::from(it),
+        }
+    }
+}
