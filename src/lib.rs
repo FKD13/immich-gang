@@ -1,7 +1,9 @@
 use std::sync::Arc;
 
+use anyhow::Result;
 use askama::Template;
 use axum::Router;
+use cornucopia::queries::instances::Instance;
 use refinery::Report;
 use tokio_postgres::{Client, Config, NoTls};
 
@@ -17,6 +19,7 @@ struct TestTemplate<'a> {
 #[derive(Clone)]
 struct AppState {
     client: Arc<Client>,
+    instance: Arc<Instance>,
 }
 
 pub async fn run_server(
@@ -24,8 +27,11 @@ pub async fn run_server(
     host: Option<&str>,
     port: Option<u16>,
 ) -> anyhow::Result<()> {
+    let instance = load_instance(&client).await?;
+
     let state = AppState {
         client: Arc::new(client),
+        instance: Arc::new(instance),
     };
 
     let app = Router::new()
@@ -38,6 +44,23 @@ pub async fn run_server(
     axum::serve(listener, app).await?;
 
     Ok(())
+}
+
+async fn load_instance(client: &Client) -> Result<Instance> {
+    let url: url::Url = creonf::required_parse("GANG_IMMICH_URL")?;
+    let api_key: String = creonf::required("GANG_IMMICH_API_KEY")?;
+
+    let instance = cornucopia::queries::instances::r#where()
+        .bind(client, &None, &Some(&url.as_str()), &Some(&api_key))
+        .opt()
+        .await?;
+
+    Ok(instance.unwrap_or(
+        cornucopia::queries::instances::insert()
+            .bind(client, &url.as_str(), &api_key)
+            .one()
+            .await?,
+    ))
 }
 
 pub async fn db_connect(

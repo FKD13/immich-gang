@@ -3,7 +3,7 @@
 --! insert : Instance
 INSERT INTO instances(url, api_key) VALUES (:url, :api_key) RETURNING *;
 
---! get_all : Instance
+--! get : Instance
 SELECT * FROM instances;
 
 --! get_by_id : Instance
