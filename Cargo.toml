@@ -21,3 +21,4 @@ tokio-postgres = { version = "0.7.19", features = [
     "with-eui48-1",
 ] }
 url = { version = "2.5.9", features = ["serde"] }
+uuid = { version = "1.29.3", features = ["v4", "v7", "serde"] }

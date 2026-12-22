@@ -8,6 +8,7 @@ use refinery::Report;
 use serde::{Deserialize, Serialize};
 use tokio::time::sleep;
 use tokio_postgres::{Client, Config, NoTls};
+use uuid::Uuid;
 
 mod dtos;
 mod handlers;
@@ -34,14 +35,14 @@ async fn background(state: AppState) {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug)]
-struct ServerAbout {
-    pub version: String,
-    pub licensed: bool,
-}
-
 async fn background_job(state: &AppState) -> Result<()> {
     let client = reqwest::Client::new();
+
+    #[derive(Serialize, Deserialize, Debug)]
+    struct ServerAbout {
+        pub version: String,
+        pub licensed: bool,
+    }
 
     let data: ServerAbout = client
         .get(format!("{}api/server/about", state.instance.url))
@@ -52,6 +53,23 @@ async fn background_job(state: &AppState) -> Result<()> {
         .await?;
 
     println!("{:?}", data);
+
+    #[derive(Serialize, Deserialize, Debug)]
+    #[serde(rename_all = "camelCase")]
+    struct Album {
+        pub id: Uuid,
+        pub album_name: String,
+    }
+
+    let albums: Vec<Album> = client
+        .get(format!("{}api/albums", state.instance.url))
+        .query(&[("apiKey", &state.instance.api_key)])
+        .send()
+        .await?
+        .json()
+        .await?;
+
+    println!("{:?}", albums);
     Ok(())
 }
 
