@@ -1,10 +1,12 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use anyhow::Result;
 use askama::Template;
 use axum::Router;
 use cornucopia::queries::instances::Instance;
 use refinery::Report;
+use serde::{Deserialize, Serialize};
+use tokio::time::sleep;
 use tokio_postgres::{Client, Config, NoTls};
 
 mod dtos;
@@ -22,6 +24,37 @@ struct AppState {
     instance: Arc<Instance>,
 }
 
+async fn background(state: AppState) {
+    loop {
+        match background_job(&state).await {
+            Ok(()) => println!("background job: ok"),
+            Err(e) => println!("background job: error({:?})", e),
+        };
+        sleep(Duration::from_mins(5)).await;
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+struct ServerAbout {
+    pub version: String,
+    pub licensed: bool,
+}
+
+async fn background_job(state: &AppState) -> Result<()> {
+    let client = reqwest::Client::new();
+
+    let data: ServerAbout = client
+        .get(format!("{}api/server/about", state.instance.url))
+        .query(&[("apiKey", &state.instance.api_key)])
+        .send()
+        .await?
+        .json()
+        .await?;
+
+    println!("{:?}", data);
+    Ok(())
+}
+
 pub async fn run_server(
     client: Client,
     host: Option<&str>,
@@ -33,6 +66,8 @@ pub async fn run_server(
         client: Arc::new(client),
         instance: Arc::new(instance),
     };
+
+    tokio::task::spawn(background(state.clone()));
 
     let app = Router::new()
         .nest("/gangs/", handlers::gangs::routes())
@@ -55,12 +90,13 @@ async fn load_instance(client: &Client) -> Result<Instance> {
         .opt()
         .await?;
 
-    Ok(instance.unwrap_or(
-        cornucopia::queries::instances::insert()
+    match instance {
+        Some(instance) => Ok(instance),
+        None => Ok(cornucopia::queries::instances::insert()
             .bind(client, &url.as_str(), &api_key)
             .one()
-            .await?,
-    ))
+            .await?),
+    }
 }
 
 pub async fn db_connect(

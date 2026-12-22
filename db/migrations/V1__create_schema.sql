@@ -1,7 +1,8 @@
 CREATE TABLE instances(
     id UUID PRIMARY KEY DEFAULT uuidv7(),
     url TEXT NOT NULL,
-    api_key TEXT NOT NULL
+    api_key TEXT NOT NULL,
+    UNIQUE (url, api_key)
 );
 
 CREATE TABLE albums(

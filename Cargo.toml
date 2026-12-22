@@ -11,6 +11,7 @@ axum = "0.8.9"
 cornucopia = { path = "db/cornucopia", package = "cornucopia" }
 creonf = "0.1.0"
 refinery = { version = "0.10.0", features = ["tokio-postgres"] }
+reqwest = { version = "0.13.5", features = ["json", "query"] }
 serde = "1.0.230"
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
 tokio-postgres = { version = "0.7.19", features = [
