@@ -6,7 +6,6 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.105"
 askama = "0.16.1"
-askama_web = { version = "0.16.0", features = ["axum-0.8"] }
 axum = "0.8.9"
 cornucopia = { path = "db/cornucopia", package = "cornucopia" }
 creonf = "0.1.0"

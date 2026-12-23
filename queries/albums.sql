@@ -12,3 +12,6 @@ SELECT * FROM albums WHERE id = :id;
 
 --! where_immich_id : Album
 SELECT * FROM albums WHERE immich_id = :immich_id;
+
+--! link_asset
+INSERT INTO album_assets(album_id, asset_id) VALUES (:album_id, :asset_id) ON CONFLICT DO NOTHING;

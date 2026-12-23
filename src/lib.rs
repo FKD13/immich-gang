@@ -5,10 +5,8 @@ use askama::Template;
 use axum::Router;
 use cornucopia::queries::instances::Instance;
 use refinery::Report;
-use serde::{Deserialize, Serialize};
-use tokio::time::{self, sleep};
+use tokio::time::sleep;
 use tokio_postgres::{Client, Config, NoTls};
-use uuid::Uuid;
 
 mod dtos;
 mod handlers;
@@ -29,7 +27,7 @@ struct AppState {
 async fn background(state: AppState) {
     loop {
         let now = std::time::Instant::now();
-        match background_job(state.clone()).await {
+        match background_job(&state).await {
             Ok(()) => println!("background job: ok"),
             Err(e) => println!("background job: error({:?})", e),
         };
@@ -38,8 +36,9 @@ async fn background(state: AppState) {
     }
 }
 
-async fn background_job(state: AppState) -> Result<()> {
-    jobs::instances::sync_albums(state).await?;
+async fn background_job(state: &AppState) -> Result<()> {
+    jobs::instances::sync_assets(state.clone()).await?;
+    jobs::instances::sync_albums(state.clone()).await?;
 
     Ok(())
 }

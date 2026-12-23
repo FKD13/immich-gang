@@ -6,6 +6,11 @@ pub struct InsertParams<T1: crate::StringSql> {
     pub immich_id: uuid::Uuid,
     pub name: T1,
 }
+#[derive(Clone, Copy, Debug)]
+pub struct LinkAssetParams {
+    pub album_id: uuid::Uuid,
+    pub asset_id: uuid::Uuid,
+}
 #[derive(Debug, Clone, PartialEq)]
 pub struct Album {
     pub id: uuid::Uuid,
@@ -41,7 +46,6 @@ use futures::{self, StreamExt, TryStreamExt};
 pub struct AlbumQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
     client: &'c C,
     params: [&'a (dyn postgres_types::ToSql + Sync); N],
-    typed_params: Option<[(&'a (dyn postgres_types::ToSql + Sync), postgres_types::Type); N]>,
     query: &'static str,
     cached: Option<&'s tokio_postgres::Statement>,
     extractor: fn(&tokio_postgres::Row) -> Result<AlbumBorrowed, tokio_postgres::Error>,
@@ -55,7 +59,6 @@ where
         AlbumQuery {
             client: self.client,
             params: self.params,
-            typed_params: self.typed_params,
             query: self.query,
             cached: self.cached,
             extractor: self.extractor,
@@ -63,28 +66,16 @@ where
         }
     }
     pub async fn one(self) -> Result<T, tokio_postgres::Error> {
-        let row = crate::client::async_::one(
-            self.client,
-            self.query,
-            &self.params,
-            self.typed_params.as_ref().map(|p| p.as_slice()),
-            self.cached,
-        )
-        .await?;
+        let row =
+            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
         Ok((self.mapper)((self.extractor)(&row)?))
     }
     pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
         self.iter().await?.try_collect().await
     }
     pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
-        let opt_row = crate::client::async_::opt(
-            self.client,
-            self.query,
-            &self.params,
-            self.typed_params.as_ref().map(|p| p.as_slice()),
-            self.cached,
-        )
-        .await?;
+        let opt_row =
+            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
         Ok(opt_row
             .map(|row| {
                 let extracted = (self.extractor)(&row)?;
@@ -101,8 +92,7 @@ where
         let stream = crate::client::async_::raw(
             self.client,
             self.query,
-            &self.params,
-            self.typed_params.as_ref().map(|p| p.as_slice()),
+            crate::slice_iter(&self.params),
             self.cached,
         )
         .await?;
@@ -142,11 +132,6 @@ impl InsertStmt {
         AlbumQuery {
             client,
             params: [instance_id, immich_id, name],
-            typed_params: Some([
-                (instance_id, postgres_types::Type::UUID),
-                (immich_id, postgres_types::Type::UUID),
-                (name, postgres_types::Type::TEXT),
-            ]),
             query: self.0,
             cached: self.1.as_ref(),
             extractor: |row: &tokio_postgres::Row| -> Result<AlbumBorrowed, tokio_postgres::Error> {
@@ -198,7 +183,6 @@ impl GetStmt {
         AlbumQuery {
             client,
             params: [],
-            typed_params: Some([]),
             query: self.0,
             cached: self.1.as_ref(),
             extractor: |row: &tokio_postgres::Row| -> Result<AlbumBorrowed, tokio_postgres::Error> {
@@ -233,7 +217,6 @@ impl WhereIdStmt {
         AlbumQuery {
             client,
             params: [id],
-            typed_params: Some([(id, postgres_types::Type::UUID)]),
             query: self.0,
             cached: self.1.as_ref(),
             extractor: |row: &tokio_postgres::Row| -> Result<AlbumBorrowed, tokio_postgres::Error> {
@@ -268,7 +251,6 @@ impl WhereImmichIdStmt {
         AlbumQuery {
             client,
             params: [immich_id],
-            typed_params: Some([(immich_id, postgres_types::Type::UUID)]),
             query: self.0,
             cached: self.1.as_ref(),
             extractor: |row: &tokio_postgres::Row| -> Result<AlbumBorrowed, tokio_postgres::Error> {
@@ -281,5 +263,51 @@ impl WhereImmichIdStmt {
             },
             mapper: |it| Album::from(it),
         }
+    }
+}
+pub struct LinkAssetStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn link_asset() -> LinkAssetStmt {
+    LinkAssetStmt(
+        "INSERT INTO album_assets(album_id, asset_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        None,
+    )
+}
+impl LinkAssetStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub async fn bind<'c, 'a, 's, C: GenericClient>(
+        &'s self,
+        client: &'c C,
+        album_id: &'a uuid::Uuid,
+        asset_id: &'a uuid::Uuid,
+    ) -> Result<u64, tokio_postgres::Error> {
+        client.execute(self.0, &[album_id, asset_id]).await
+    }
+}
+impl<'a, C: GenericClient + Send + Sync>
+    crate::client::async_::Params<
+        'a,
+        'a,
+        'a,
+        LinkAssetParams,
+        std::pin::Pin<
+            Box<dyn futures::Future<Output = Result<u64, tokio_postgres::Error>> + Send + 'a>,
+        >,
+        C,
+    > for LinkAssetStmt
+{
+    fn params(
+        &'a self,
+        client: &'a C,
+        params: &'a LinkAssetParams,
+    ) -> std::pin::Pin<
+        Box<dyn futures::Future<Output = Result<u64, tokio_postgres::Error>> + Send + 'a>,
+    > {
+        Box::pin(self.bind(client, &params.album_id, &params.asset_id))
     }
 }

@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use tokio::task::JoinSet;
@@ -94,7 +96,87 @@ async fn sync_album(state: AppState, album: ImmichAlbum) -> Result<()> {
             .await?;
 
         for id in bucket.id {
+            match cornucopia::queries::albums::link_asset()
+                .bind(state.client.as_ref(), &album.id, &id)
+                .await
+            {
+                Ok(_) => {}
+                Err(err) => println!("fail to link asset to album: {}", err),
+            }
             println!("{}", id);
+        }
+    }
+
+    Ok(())
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+struct ImmichAsset {
+    pub id: Uuid,
+    pub checksum: String,
+}
+
+pub async fn sync_assets(state: AppState) -> Result<()> {
+    let client = reqwest::Client::new();
+
+    let assets_set: HashSet<Uuid> = cornucopia::queries::assets::where_instance_id()
+        .bind(state.client.as_ref(), &state.instance.id)
+        .all()
+        .await?
+        .iter()
+        .map(|a| a.immich_id)
+        .collect();
+
+    let buckets: Vec<ImmichTimeBucketSmall> = client
+        .get(format!("{}api/timeline/buckets", state.instance.url))
+        .query(&[("apiKey", &state.instance.api_key)])
+        .send()
+        .await?
+        .json()
+        .await?;
+
+    for bucket in buckets {
+        let bucket: ImmichTimeBucket = client
+            .get(format!("{}api/timeline/bucket", state.instance.url))
+            .query(&[
+                ("apiKey", &state.instance.api_key),
+                ("timeBucket", &bucket.time_bucket),
+            ])
+            .send()
+            .await?
+            .json()
+            .await?;
+
+        for id in bucket.id {
+            // Skip API fetch if already fetched before.
+            // TODO: be smarter about this, from time to time this should be refreshed.
+            if assets_set.contains(&id) {
+                continue;
+            }
+
+            let asset: ImmichAsset = client
+                .get(format!("{}api/assets/{}", state.instance.url, id))
+                .query(&[("apiKey", &state.instance.api_key)])
+                .send()
+                .await?
+                .json()
+                .await?;
+
+            match cornucopia::queries::assets::insert()
+                .bind(
+                    state.client.as_ref(),
+                    &state.instance.id,
+                    &asset.id,
+                    &asset.checksum,
+                    &None,
+                )
+                .one()
+                .await
+            {
+                Ok(_) => {}
+                Err(err) => println!("failed to insert asset: {}", err),
+            }
         }
     }
 
