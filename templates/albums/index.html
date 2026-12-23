@@ -1,6 +1,5 @@
 {% extends "_base.html" %} {% block title %}Albums{% endblock %} {% block
-content %}
-{% for album in albums %}
+content %} {% for album in albums %}
 <div role="alert" class="alert">
     <span>{{ album.id }} - {{ album.immich_id }} - {{ album.name }}</span>
 </div>

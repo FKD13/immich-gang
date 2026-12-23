@@ -1,6 +1,7 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
+use cornucopia::queries::assets::Asset;
 use serde::{Deserialize, Serialize};
 use tokio::task::JoinSet;
 use uuid::Uuid;
@@ -55,6 +56,14 @@ async fn sync_album(state: AppState, album: ImmichAlbum) -> Result<()> {
         .opt()
         .await?;
 
+    let assets_map: HashMap<Uuid, Asset> = cornucopia::queries::assets::where_instance_id()
+        .bind(state.client.as_ref(), &state.instance.id)
+        .all()
+        .await?
+        .into_iter()
+        .map(|a| (a.immich_id, a))
+        .collect();
+
     let album = match opt_album {
         Some(album) => album,
         None => {
@@ -88,6 +97,7 @@ async fn sync_album(state: AppState, album: ImmichAlbum) -> Result<()> {
             .get(format!("{}api/timeline/bucket", state.instance.url))
             .query(&[
                 ("apiKey", &state.instance.api_key),
+                ("albumId", &album.immich_id.into()),
                 ("timeBucket", &bucket.time_bucket),
             ])
             .send()
@@ -96,14 +106,15 @@ async fn sync_album(state: AppState, album: ImmichAlbum) -> Result<()> {
             .await?;
 
         for id in bucket.id {
-            match cornucopia::queries::albums::link_asset()
-                .bind(state.client.as_ref(), &album.id, &id)
-                .await
-            {
-                Ok(_) => {}
-                Err(err) => println!("fail to link asset to album: {}", err),
+            if let Some(asset) = assets_map.get(&id) {
+                match cornucopia::queries::albums::link_asset()
+                    .bind(state.client.as_ref(), &album.id, &asset.id)
+                    .await
+                {
+                    Ok(_) => {}
+                    Err(err) => println!("fail to link asset to album: {}", err),
+                }
             }
-            println!("{}", id);
         }
     }
 

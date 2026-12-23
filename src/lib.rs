@@ -58,7 +58,9 @@ pub async fn run_server(
     tokio::task::spawn(background(state.clone()));
 
     let app = Router::new()
+        .nest("/api/assets/", handlers::api::assets::routes())
         .nest("/albums/", handlers::albums::routes())
+        .nest("/assets/", handlers::assets::routes())
         .nest("/gangs/", handlers::gangs::routes())
         .nest("/neighbors/", handlers::neighbors::routes())
         .with_state(state);

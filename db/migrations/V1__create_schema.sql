@@ -20,12 +20,6 @@ CREATE TABLE shared_links(
     UNIQUE (album_id, url, key)
 );
 
-CREATE TABLE album_assets(
-    album_id UUID NOT NULL,
-    asset_id UUID NOT NULL,
-    PRIMARY KEY (album_id, asset_id)
-);
-
 CREATE TABLE assets(
     id UUID PRIMARY KEY DEFAULT uuidv7(),
     instance_id UUID REFERENCES instances(id) ON DELETE CASCADE NOT NULL,
@@ -34,6 +28,12 @@ CREATE TABLE assets(
     -- In case the asset is a remote asset (from a shared link) reference which here.
     -- immich_id will hold the id of the asset on the remote server.
     shared_link_id UUID REFERENCES shared_links(id)
+);
+
+CREATE TABLE album_assets(
+    album_id UUID REFERENCES albums(id) ON DELETE CASCADE NOT NULL,
+    asset_id UUID REFERENCES assets(id) ON DELETE CASCADE NOT NULL,
+    PRIMARY KEY (album_id, asset_id)
 );
 
 CREATE TABLE neighbors(

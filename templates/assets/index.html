@@ -1,0 +1,7 @@
+{% extends "_base.html" %} {% block title %}Albums{% endblock %} {% block
+content %} {% for asset in assets %}
+<div role="alert" class="alert">
+    <span>{{ asset.id }} - {{ asset.immich_id }} - {{ asset.checksum }}</span>
+    <img src="/api/assets/{{ asset.id }}/thumbnail" />
+</div>
+{% endfor %} {% endblock %}
