@@ -1,7 +1,13 @@
 {% extends "_base.html" %} {% block title %}Albums{% endblock %} {% block
-content %} {% for asset in assets %}
-<div role="alert" class="alert">
-    <span>{{ asset.id }} - {{ asset.immich_id }} - {{ asset.checksum }}</span>
-    <img src="/api/assets/{{ asset.id }}/thumbnail" />
+content %}
+<div class="flex flex-wrap gap-2">
+    {% for asset in assets %}
+    <div class="flex-item h-64 basis-auto grow">
+        <img
+            class="h-full w-full object-cover rounded-md"
+            src="/api/assets/{{ asset.id }}/thumbnail"
+        />
+    </div>
+    {% endfor %}
 </div>
-{% endfor %} {% endblock %}
+{% endblock %}

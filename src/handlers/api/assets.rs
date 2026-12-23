@@ -3,7 +3,7 @@ use axum::{
     Router,
     body::Bytes,
     extract::{Path, State},
-    http::StatusCode,
+    http::{HeaderMap, HeaderValue, StatusCode},
     routing::get,
 };
 use cornucopia::queries::{self, assets::Asset};
@@ -24,7 +24,7 @@ struct Index<'a> {
 async fn thumbnail(
     state: State<AppState>,
     Path(asset_id): Path<Uuid>,
-) -> Result<(StatusCode, Bytes), StatusCode> {
+) -> Result<(StatusCode, HeaderMap, Bytes), StatusCode> {
     let opt_asset = queries::assets::where_id()
         .bind(state.client.as_ref(), &asset_id)
         .opt()
@@ -46,11 +46,14 @@ async fn thumbnail(
                 .unwrap();
 
             if reply.status() == StatusCode::OK {
-                Ok((StatusCode::OK, reply.bytes().await.unwrap()))
+                let mut headers = HeaderMap::new();
+                headers.insert("Cache-Control", HeaderValue::from_static("max-age=60"));
+
+                Ok((StatusCode::OK, headers, reply.bytes().await.unwrap()))
             } else {
                 Err(StatusCode::INTERNAL_SERVER_ERROR)
             }
         }
-        None => Ok((StatusCode::NOT_FOUND, Bytes::new())),
+        None => Err(StatusCode::NOT_FOUND),
     }
 }

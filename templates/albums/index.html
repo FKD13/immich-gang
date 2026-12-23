@@ -1,6 +1,24 @@
 {% extends "_base.html" %} {% block title %}Albums{% endblock %} {% block
-content %} {% for album in albums %}
-<div role="alert" class="alert">
-    <span>{{ album.id }} - {{ album.immich_id }} - {{ album.name }}</span>
+content %}
+<div class="flex flex-wrap gap-2">
+    {% for album in albums %}
+    <div class="flex-item">
+        <div class="card bg-base-100 image-full w-96 shadow-sm">
+            <figure>
+                <img
+                    src="https://img.daisyui.com/images/stock/photo-1606107557195-0e29a4b5b4aa.webp"
+                    alt="Shoes"
+                />
+            </figure>
+            <div class="card-body">
+                <h2 class="card-title">{{ album.name }}</h2>
+                <p>{{ album.id }} - {{ album.immich_id }}</p>
+                <div class="card-actions justify-end">
+                    <button class="btn">Open</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
 </div>
-{% endfor %} {% endblock %}
+{% endblock %}

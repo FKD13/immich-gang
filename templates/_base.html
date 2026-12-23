@@ -13,6 +13,18 @@
         {% endblock %}
     </head>
     <body>
-        <div id="content">{% block content %}{% endblock %}</div>
+        <div class="m-2">
+            <div class="navbar bg-neutral rounded-md">
+                <div class="navbar-start">
+                    <div class="m-4">Immich Gang</div>
+                    <div role="tablist" class="tabs">
+                        <a class="tab" href="/assets/">Assets</a>
+                        <a class="tab" href="/albums/">Albums</a>
+                        <a class="tab" href="/neighbors/">Neighbors</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="content" class="m-2">{% block content %}{% endblock %}</div>
     </body>
 </html>
