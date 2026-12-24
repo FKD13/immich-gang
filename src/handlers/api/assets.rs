@@ -35,7 +35,8 @@ async fn thumbnail(
 
     match opt_asset {
         Some(asset) => {
-            let reply = reqwest::Client::new()
+            let reply = state
+                .web_client
                 .get(format!(
                     "{}api/assets/{}/thumbnail",
                     state.instance.url, asset.immich_id,

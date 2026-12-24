@@ -5,6 +5,7 @@ use askama::Template;
 use axum::Router;
 use cornucopia::queries::instances::Instance;
 use refinery::Report;
+use reqwest::Client as WebClient;
 use tokio::time::sleep;
 use tokio_postgres::{Client, Config, NoTls};
 
@@ -22,6 +23,7 @@ struct TestTemplate<'a> {
 struct AppState {
     client: Arc<Client>,
     instance: Arc<Instance>,
+    web_client: WebClient,
 }
 
 async fn background(state: AppState) {
@@ -53,6 +55,7 @@ pub async fn run_server(
     let state = AppState {
         client: Arc::new(client),
         instance: Arc::new(instance),
+        web_client: WebClient::new(),
     };
 
     tokio::task::spawn(background(state.clone()));
