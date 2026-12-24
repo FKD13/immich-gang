@@ -8,10 +8,13 @@ use refinery::Report;
 use reqwest::Client as WebClient;
 use tokio::time::sleep;
 use tokio_postgres::{Client, Config, NoTls};
+use tower_http::trace::TraceLayer;
+use tracing::{info, warn};
 
 mod dtos;
 mod handlers;
 mod jobs;
+pub mod logging;
 
 #[derive(Template)]
 #[template(path = "test.html")]
@@ -19,7 +22,7 @@ struct TestTemplate<'a> {
     name: &'a str,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct AppState {
     client: Arc<Client>,
     instance: Arc<Instance>,
@@ -30,10 +33,10 @@ async fn background(state: AppState) {
     loop {
         let now = std::time::Instant::now();
         match background_job(&state).await {
-            Ok(()) => println!("background job: ok"),
-            Err(e) => println!("background job: error({:?})", e),
+            Ok(()) => info!("background job: ok"),
+            Err(e) => warn!("background job: error({:?})", e),
         };
-        println!("took: {}s", now.elapsed().as_secs_f64());
+        info!("took: {}s", now.elapsed().as_secs_f64());
         sleep(Duration::from_mins(5)).await;
     }
 }
@@ -66,6 +69,7 @@ pub async fn run_server(
         .nest("/assets/", handlers::assets::routes())
         .nest("/gangs/", handlers::gangs::routes())
         .nest("/neighbors/", handlers::neighbors::routes())
+        .layer(TraceLayer::new_for_http())
         .with_state(state);
 
     let listener =

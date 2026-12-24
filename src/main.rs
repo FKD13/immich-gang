@@ -1,7 +1,10 @@
-use immich_gang::{db_connect, run_server};
+use immich_gang::{db_connect, logging, run_server};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    let _ = dotenvy::dotenv();
+    logging::init();
+
     println!("Hello, world!");
 
     let host = creonf::optional("GANG_HOST")?.unwrap_or("127.0.0.1".into());
