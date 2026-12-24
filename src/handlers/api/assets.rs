@@ -7,6 +7,7 @@ use axum::{
     routing::get,
 };
 use cornucopia::queries::{self, assets::Asset};
+use tracing::debug;
 use uuid::Uuid;
 
 use crate::AppState;
@@ -31,7 +32,7 @@ async fn thumbnail(
         .await
         .unwrap();
 
-    println!("{} {:?}", asset_id, opt_asset);
+    debug!("{} {:?}", asset_id, opt_asset);
 
     match opt_asset {
         Some(asset) => {

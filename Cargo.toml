@@ -3,6 +3,11 @@ name = "immich-gang"
 version = "0.1.0"
 edition = "2024"
 
+[lints.clippy]
+print_stdout = "warn"
+print_stderr = "warn"
+dbg_macro = "warn"
+
 [dependencies]
 anyhow = "1.0.105"
 askama = "0.16.1"
