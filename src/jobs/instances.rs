@@ -4,6 +4,7 @@ use anyhow::Result;
 use cornucopia::queries::assets::Asset;
 use serde::{Deserialize, Serialize};
 use tokio::task::JoinSet;
+use tracing::warn;
 use uuid::Uuid;
 
 use crate::AppState;
@@ -106,15 +107,13 @@ async fn sync_album(state: AppState, album: ImmichAlbum) -> Result<()> {
             .await?;
 
         for id in bucket.id {
-            if let Some(asset) = assets_map.get(&id) {
-                match cornucopia::queries::albums::link_asset()
+            if let Some(asset) = assets_map.get(&id)
+                && let Err(err) = cornucopia::queries::albums::link_asset()
                     .bind(state.client.as_ref(), &album.id, &asset.id)
                     .await
-                {
-                    Ok(_) => {}
-                    Err(err) => println!("fail to link asset to album: {}", err),
-                }
-            }
+            {
+                warn!("fail to link asset to album: {}", err)
+            };
         }
     }
 
