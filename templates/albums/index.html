@@ -2,11 +2,11 @@
 {% block title %}Albums{% endblock %}
 
 {% block content %}
-<div class="flex flex-wrap content-start gap-2 min-h-dvh w-full p-2">
+<div class="flex flex-wrap content-start gap-2 min-h-dvh w-full">
     {% for album in albums %}
     <div class="flex-1 min-w-80 min-h-64 max-h-96">
         <a
-            href="/albums/{{ album.id }}"
+            href="/albums/{{ album.id }}/"
             class="card relative block bg-base-100 h-full w-full shadow-sm overflow-hidden"
         >
             <figure class="h-full w-full">

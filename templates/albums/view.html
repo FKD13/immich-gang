@@ -1,0 +1,21 @@
+{% extends "_base.html" %}
+{% block title %}{{ album.name }}{% endblock %}
+
+{% block content %}
+<div class="w-full rounded-box bg-neutral shadow-sm p-4 mb-2">
+    <h1 class="text-2xl font-bold">{{ album.name }}</h1>
+    <p class="text-sm opacity-75">{{ album.id }} - {{ album.immich_id }}</p>
+</div>
+{% if let Some(asset_ids) = album.asset_ids %}
+<div class="flex flex-wrap gap-2">
+    {% for asset_id in asset_ids %}
+    <div class="flex-item h-64 basis-auto grow">
+        <img
+            class="h-full w-full object-cover rounded-md"
+            src="/api/assets/{{ asset_id }}/thumbnail"
+        />
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
