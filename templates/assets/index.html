@@ -2,12 +2,16 @@
 content %}
 <div class="flex flex-wrap gap-2">
     {% for asset in assets %}
-    <div class="flex-item h-64 basis-auto grow">
+    <a
+        class="flex-item h-64 basis-auto grow"
+        href="/api/assets/{{ asset.id }}/original"
+        target="_blank"
+    >
         <img
             class="h-full w-full object-cover rounded-md"
             src="/api/assets/{{ asset.id }}/thumbnail"
         />
-    </div>
+    </a>
     {% endfor %}
 </div>
 {% endblock %}

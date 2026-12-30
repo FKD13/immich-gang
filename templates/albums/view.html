@@ -9,12 +9,16 @@
 {% if let Some(asset_ids) = album.asset_ids %}
 <div class="flex flex-wrap gap-2">
     {% for asset_id in asset_ids %}
-    <div class="flex-item h-64 basis-auto grow">
+    <a
+        class="flex-item h-64 basis-auto grow"
+        href="/api/assets/{{ asset_id }}/original"
+        target="_blank"
+    >
         <img
             class="h-full w-full object-cover rounded-md"
             src="/api/assets/{{ asset_id }}/thumbnail"
         />
-    </div>
+    </a>
     {% endfor %}
 </div>
 {% endif %}

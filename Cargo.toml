@@ -31,3 +31,4 @@ tower-http = { version = "0.6", features = ["trace"] }
 url = { version = "2.5.9", features = ["serde"] }
 uuid = { version = "1.29.3", features = ["v4", "v7", "serde"] }
 dotenvy = "0.15.7"
+infer = "0.22.0"
