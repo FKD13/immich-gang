@@ -1,23 +1,28 @@
-{% extends "_base.html" %} {% block title %}Albums{% endblock %} {% block
-content %}
-<div class="flex flex-wrap gap-2">
+{% extends "_base.html" %}
+{% block title %}Albums{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap content-start gap-2 min-h-dvh w-full p-2">
     {% for album in albums %}
-    <div class="flex-item">
-        <div class="card bg-base-100 image-full w-96 shadow-sm">
-            <figure>
+    <div class="flex-1 min-w-80 min-h-64 max-h-96">
+        <a
+            href="/albums/{{ album.id }}"
+            class="card relative block bg-base-100 h-full w-full shadow-sm overflow-hidden"
+        >
+            <figure class="h-full w-full">
+                {% if let Some(cover_id) = album.cover_id %}
                 <img
-                    src="https://img.daisyui.com/images/stock/photo-1606107557195-0e29a4b5b4aa.webp"
-                    alt="Shoes"
+                    class="h-full w-full object-cover"
+                    src="/api/assets/{{ cover_id }}/thumbnail"
+                    alt="{{ album.name }}"
                 />
+                {% endif %}
             </figure>
-            <div class="card-body">
+            <div class="absolute inset-x-3 bottom-3 z-10 flex flex-col gap-1 p-4 rounded-box bg-black/75 text-white">
                 <h2 class="card-title">{{ album.name }}</h2>
-                <p>{{ album.id }} - {{ album.immich_id }}</p>
-                <div class="card-actions justify-end">
-                    <button class="btn">Open</button>
-                </div>
+                <p class="text-sm text-white/80">{{ album.id }} - {{ album.immich_id }}</p>
             </div>
-        </div>
+        </a>
     </div>
     {% endfor %}
 </div>

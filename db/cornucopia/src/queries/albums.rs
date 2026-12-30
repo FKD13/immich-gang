@@ -5,6 +5,7 @@ pub struct InsertParams<T1: crate::StringSql> {
     pub instance_id: uuid::Uuid,
     pub immich_id: uuid::Uuid,
     pub name: T1,
+    pub cover_id: Option<uuid::Uuid>,
 }
 #[derive(Clone, Copy, Debug)]
 pub struct LinkAssetParams {
@@ -17,12 +18,14 @@ pub struct Album {
     pub instance_id: uuid::Uuid,
     pub immich_id: uuid::Uuid,
     pub name: String,
+    pub cover_id: Option<uuid::Uuid>,
 }
 pub struct AlbumBorrowed<'a> {
     pub id: uuid::Uuid,
     pub instance_id: uuid::Uuid,
     pub immich_id: uuid::Uuid,
     pub name: &'a str,
+    pub cover_id: Option<uuid::Uuid>,
 }
 impl<'a> From<AlbumBorrowed<'a>> for Album {
     fn from(
@@ -31,6 +34,7 @@ impl<'a> From<AlbumBorrowed<'a>> for Album {
             instance_id,
             immich_id,
             name,
+            cover_id,
         }: AlbumBorrowed<'a>,
     ) -> Self {
         Self {
@@ -38,6 +42,7 @@ impl<'a> From<AlbumBorrowed<'a>> for Album {
             instance_id,
             immich_id,
             name: name.into(),
+            cover_id,
         }
     }
 }
@@ -46,6 +51,7 @@ use futures::{self, StreamExt, TryStreamExt};
 pub struct AlbumQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
     client: &'c C,
     params: [&'a (dyn postgres_types::ToSql + Sync); N],
+    typed_params: Option<[(&'a (dyn postgres_types::ToSql + Sync), postgres_types::Type); N]>,
     query: &'static str,
     cached: Option<&'s tokio_postgres::Statement>,
     extractor: fn(&tokio_postgres::Row) -> Result<AlbumBorrowed, tokio_postgres::Error>,
@@ -59,6 +65,7 @@ where
         AlbumQuery {
             client: self.client,
             params: self.params,
+            typed_params: self.typed_params,
             query: self.query,
             cached: self.cached,
             extractor: self.extractor,
@@ -66,16 +73,28 @@ where
         }
     }
     pub async fn one(self) -> Result<T, tokio_postgres::Error> {
-        let row =
-            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
+        let row = crate::client::async_::one(
+            self.client,
+            self.query,
+            &self.params,
+            self.typed_params.as_ref().map(|p| p.as_slice()),
+            self.cached,
+        )
+        .await?;
         Ok((self.mapper)((self.extractor)(&row)?))
     }
     pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
         self.iter().await?.try_collect().await
     }
     pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
-        let opt_row =
-            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
+        let opt_row = crate::client::async_::opt(
+            self.client,
+            self.query,
+            &self.params,
+            self.typed_params.as_ref().map(|p| p.as_slice()),
+            self.cached,
+        )
+        .await?;
         Ok(opt_row
             .map(|row| {
                 let extracted = (self.extractor)(&row)?;
@@ -92,7 +111,8 @@ where
         let stream = crate::client::async_::raw(
             self.client,
             self.query,
-            crate::slice_iter(&self.params),
+            &self.params,
+            self.typed_params.as_ref().map(|p| p.as_slice()),
             self.cached,
         )
         .await?;
@@ -110,7 +130,7 @@ where
 pub struct InsertStmt(&'static str, Option<tokio_postgres::Statement>);
 pub fn insert() -> InsertStmt {
     InsertStmt(
-        "INSERT INTO albums(instance_id, immich_id, name) VALUES($1, $2, $3) RETURNING *",
+        "INSERT INTO albums(instance_id, immich_id, name, cover_id) VALUES($1, $2, $3, $4) RETURNING *",
         None,
     )
 }
@@ -128,10 +148,17 @@ impl InsertStmt {
         instance_id: &'a uuid::Uuid,
         immich_id: &'a uuid::Uuid,
         name: &'a T1,
-    ) -> AlbumQuery<'c, 'a, 's, C, Album, 3> {
+        cover_id: &'a Option<uuid::Uuid>,
+    ) -> AlbumQuery<'c, 'a, 's, C, Album, 4> {
         AlbumQuery {
             client,
-            params: [instance_id, immich_id, name],
+            params: [instance_id, immich_id, name, cover_id],
+            typed_params: Some([
+                (instance_id, postgres_types::Type::UUID),
+                (immich_id, postgres_types::Type::UUID),
+                (name, postgres_types::Type::TEXT),
+                (cover_id, postgres_types::Type::UUID),
+            ]),
             query: self.0,
             cached: self.1.as_ref(),
             extractor: |row: &tokio_postgres::Row| -> Result<AlbumBorrowed, tokio_postgres::Error> {
@@ -140,6 +167,7 @@ impl InsertStmt {
                     instance_id: row.try_get(1)?,
                     immich_id: row.try_get(2)?,
                     name: row.try_get(3)?,
+                    cover_id: row.try_get(4)?,
                 })
             },
             mapper: |it| Album::from(it),
@@ -152,7 +180,7 @@ impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql>
         'a,
         's,
         InsertParams<T1>,
-        AlbumQuery<'c, 'a, 's, C, Album, 3>,
+        AlbumQuery<'c, 'a, 's, C, Album, 4>,
         C,
     > for InsertStmt
 {
@@ -160,8 +188,14 @@ impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql>
         &'s self,
         client: &'c C,
         params: &'a InsertParams<T1>,
-    ) -> AlbumQuery<'c, 'a, 's, C, Album, 3> {
-        self.bind(client, &params.instance_id, &params.immich_id, &params.name)
+    ) -> AlbumQuery<'c, 'a, 's, C, Album, 4> {
+        self.bind(
+            client,
+            &params.instance_id,
+            &params.immich_id,
+            &params.name,
+            &params.cover_id,
+        )
     }
 }
 pub struct GetStmt(&'static str, Option<tokio_postgres::Statement>);
@@ -183,6 +217,7 @@ impl GetStmt {
         AlbumQuery {
             client,
             params: [],
+            typed_params: Some([]),
             query: self.0,
             cached: self.1.as_ref(),
             extractor: |row: &tokio_postgres::Row| -> Result<AlbumBorrowed, tokio_postgres::Error> {
@@ -191,6 +226,7 @@ impl GetStmt {
                     instance_id: row.try_get(1)?,
                     immich_id: row.try_get(2)?,
                     name: row.try_get(3)?,
+                    cover_id: row.try_get(4)?,
                 })
             },
             mapper: |it| Album::from(it),
@@ -217,6 +253,7 @@ impl WhereIdStmt {
         AlbumQuery {
             client,
             params: [id],
+            typed_params: Some([(id, postgres_types::Type::UUID)]),
             query: self.0,
             cached: self.1.as_ref(),
             extractor: |row: &tokio_postgres::Row| -> Result<AlbumBorrowed, tokio_postgres::Error> {
@@ -225,6 +262,7 @@ impl WhereIdStmt {
                     instance_id: row.try_get(1)?,
                     immich_id: row.try_get(2)?,
                     name: row.try_get(3)?,
+                    cover_id: row.try_get(4)?,
                 })
             },
             mapper: |it| Album::from(it),
@@ -251,6 +289,7 @@ impl WhereImmichIdStmt {
         AlbumQuery {
             client,
             params: [immich_id],
+            typed_params: Some([(immich_id, postgres_types::Type::UUID)]),
             query: self.0,
             cached: self.1.as_ref(),
             extractor: |row: &tokio_postgres::Row| -> Result<AlbumBorrowed, tokio_postgres::Error> {
@@ -259,6 +298,7 @@ impl WhereImmichIdStmt {
                     instance_id: row.try_get(1)?,
                     immich_id: row.try_get(2)?,
                     name: row.try_get(3)?,
+                    cover_id: row.try_get(4)?,
                 })
             },
             mapper: |it| Album::from(it),
@@ -286,7 +326,19 @@ impl LinkAssetStmt {
         album_id: &'a uuid::Uuid,
         asset_id: &'a uuid::Uuid,
     ) -> Result<u64, tokio_postgres::Error> {
-        client.execute(self.0, &[album_id, asset_id]).await
+        let typed_params: Option<[(&(dyn postgres_types::ToSql + Sync), postgres_types::Type); 2]> =
+            Some([
+                (album_id, postgres_types::Type::UUID),
+                (asset_id, postgres_types::Type::UUID),
+            ]);
+        crate::client::async_::execute(
+            client,
+            self.0,
+            &[album_id, asset_id],
+            typed_params.as_ref().map(|params| params.as_slice()),
+            self.1.as_ref(),
+        )
+        .await
     }
 }
 impl<'a, C: GenericClient + Send + Sync>

@@ -14,11 +14,6 @@ optional = true
 [dependencies.futures]
 version = "^0.3.32"
 
-[dependencies.postgres]
-version = "^0.19.13"
-features = ["with-uuid-1"]
-optional = true
-
 [dependencies.postgres-protocol]
 version = "^0.6.11"
 
@@ -36,5 +31,5 @@ version = "^1.23.1"
 
 [features]
 deadpool = ["dep:deadpool-postgres", "tokio-postgres/default"]
-default = ["dep:postgres", "deadpool"]
+default = ["deadpool"]
 wasm-async = ["tokio-postgres/js"]

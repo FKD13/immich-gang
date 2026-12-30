@@ -1,8 +1,8 @@
---: Album()
+--: Album(cover_id?)
 
---! insert : Album
-INSERT INTO albums(instance_id, immich_id, name)
-VALUES(:instance_id, :immich_id, :name) RETURNING *;
+--! insert(cover_id?) : Album
+INSERT INTO albums(instance_id, immich_id, name, cover_id)
+VALUES(:instance_id, :immich_id, :name, :cover_id) RETURNING *;
 
 --! get : Album
 SELECT * FROM albums;

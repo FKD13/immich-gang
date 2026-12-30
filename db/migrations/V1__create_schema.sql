@@ -30,6 +30,9 @@ CREATE TABLE assets(
     shared_link_id UUID REFERENCES shared_links(id)
 );
 
+-- Add cover asset id later to avoid circular dependency
+ALTER TABLE albums ADD cover_id UUID REFERENCES assets(id) ON DELETE CASCADE;
+
 CREATE TABLE album_assets(
     album_id UUID REFERENCES albums(id) ON DELETE CASCADE NOT NULL,
     asset_id UUID REFERENCES assets(id) ON DELETE CASCADE NOT NULL,

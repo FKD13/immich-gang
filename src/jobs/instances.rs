@@ -14,6 +14,7 @@ use crate::AppState;
 struct ImmichAlbum {
     pub id: Uuid,
     pub album_name: String,
+    pub album_thumbnail_asset_id: Option<Uuid>,
 }
 
 pub async fn sync_albums(state: AppState) -> Result<()> {
@@ -74,6 +75,16 @@ async fn sync_album(state: AppState, album: ImmichAlbum) -> Result<()> {
                     &state.instance.id,
                     &album.id,
                     &album.album_name,
+                    &match &album.album_thumbnail_asset_id {
+                        Some(id) => Some(
+                            cornucopia::queries::assets::where_immich_id()
+                                .bind(state.client.as_ref(), id)
+                                .one()
+                                .await?
+                                .id,
+                        ),
+                        None => None,
+                    },
                 )
                 .one()
                 .await?
