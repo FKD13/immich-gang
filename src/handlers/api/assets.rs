@@ -1,12 +1,14 @@
 use askama::Template;
+use axum::body::Body;
 use axum::{
     Router,
-    body::Bytes,
     extract::{Path, State},
-    http::{HeaderMap, HeaderValue, StatusCode},
+    http::{HeaderValue, StatusCode},
+    response::{IntoResponse, Response},
     routing::get,
 };
 use cornucopia::queries::{self, assets::Asset};
+use reqwest::header::{CACHE_CONTROL, CONTENT_LENGTH, CONTENT_TYPE};
 use tracing::debug;
 use uuid::Uuid;
 
@@ -24,10 +26,7 @@ struct Index<'a> {
     assets: &'a Vec<Asset>,
 }
 
-async fn thumbnail(
-    state: State<AppState>,
-    Path(asset_id): Path<Uuid>,
-) -> Result<(StatusCode, HeaderMap, Bytes), StatusCode> {
+async fn thumbnail(state: State<AppState>, Path(asset_id): Path<Uuid>) -> Response {
     let opt_asset = queries::assets::where_id()
         .bind(state.client.as_ref(), &asset_id)
         .opt()
@@ -50,35 +49,27 @@ async fn thumbnail(
                 .unwrap();
 
             if reply.status() == StatusCode::OK {
-                let bytes = reply.bytes().await.unwrap();
-                let slice = bytes.iter().as_slice();
+                let content_type = reply.headers().get(CONTENT_TYPE).unwrap().clone();
+                let content_length = reply.headers().get(CONTENT_LENGTH).unwrap().clone();
+                let res_builder = axum::response::Response::builder()
+                    .status(StatusCode::OK)
+                    .header(CACHE_CONTROL, HeaderValue::from_static("max-age=60"))
+                    .header(CONTENT_TYPE, content_type)
+                    .header(CONTENT_LENGTH, content_length);
 
-                if !(infer::is_image(slice) || infer::is_video(slice)) {
-                    debug!("{:?}", infer::get(slice));
-                    return Err(StatusCode::UNSUPPORTED_MEDIA_TYPE);
-                }
-
-                let mut headers = HeaderMap::new();
-
-                headers.insert("Cache-Control", HeaderValue::from_static("max-age=60"));
-                headers.insert(
-                    "Content-Type",
-                    HeaderValue::from_str(infer::get(slice).unwrap().mime_type()).unwrap(),
-                );
-
-                Ok((StatusCode::OK, headers, bytes))
+                res_builder
+                    .body(Body::from_stream(reply.bytes_stream()))
+                    .unwrap()
+                    .into_response()
             } else {
-                Err(StatusCode::INTERNAL_SERVER_ERROR)
+                StatusCode::INTERNAL_SERVER_ERROR.into_response()
             }
         }
-        None => Err(StatusCode::NOT_FOUND),
+        None => StatusCode::NOT_FOUND.into_response(),
     }
 }
 
-async fn original(
-    state: State<AppState>,
-    Path(asset_id): Path<Uuid>,
-) -> Result<(StatusCode, HeaderMap, Bytes), StatusCode> {
+async fn original(state: State<AppState>, Path(asset_id): Path<Uuid>) -> Response {
     let opt_asset = queries::assets::where_id()
         .bind(state.client.as_ref(), &asset_id)
         .opt()
@@ -101,27 +92,22 @@ async fn original(
                 .unwrap();
 
             if reply.status() == StatusCode::OK {
-                let bytes = reply.bytes().await.unwrap();
-                let slice = bytes.iter().as_slice();
+                let content_type = reply.headers().get(CONTENT_TYPE).unwrap().clone();
+                let content_length = reply.headers().get(CONTENT_LENGTH).unwrap().clone();
+                let res_builder = axum::response::Response::builder()
+                    .status(StatusCode::OK)
+                    .header(CACHE_CONTROL, HeaderValue::from_static("max-age=60"))
+                    .header(CONTENT_TYPE, content_type)
+                    .header(CONTENT_LENGTH, content_length);
 
-                if !(infer::is_image(slice) || infer::is_video(slice)) {
-                    debug!("{:?}", infer::get(slice));
-                    return Err(StatusCode::UNSUPPORTED_MEDIA_TYPE);
-                }
-
-                let mut headers = HeaderMap::new();
-
-                headers.insert("Cache-Control", HeaderValue::from_static("max-age=60"));
-                headers.insert(
-                    "Content-Type",
-                    HeaderValue::from_str(infer::get(slice).unwrap().mime_type()).unwrap(),
-                );
-
-                Ok((StatusCode::OK, headers, bytes))
+                res_builder
+                    .body(Body::from_stream(reply.bytes_stream()))
+                    .unwrap()
+                    .into_response()
             } else {
-                Err(StatusCode::INTERNAL_SERVER_ERROR)
+                StatusCode::INTERNAL_SERVER_ERROR.into_response()
             }
         }
-        None => Err(StatusCode::NOT_FOUND),
+        None => StatusCode::NOT_FOUND.into_response(),
     }
 }
